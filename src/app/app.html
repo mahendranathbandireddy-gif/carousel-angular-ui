@@ -1,0 +1,113 @@
+<main class="page">
+  <header class="hero">
+    <p class="eyebrow">Design an Image Carousel</p>
+    <h1>Render three. Preload two. Lazy the rest.</h1>
+    <p class="sub">
+      92% of users never swipe past slide 1. Compare eager, native lazy, and windowed loading on the same
+      12-slide carousel and watch payload stay bounded.
+    </p>
+  </header>
+
+  <section class="stats" aria-label="Live demo stats">
+    <article>
+      <span>Slide</span>
+      <strong>{{ currentSlide().id }}</strong>
+    </article>
+    <article>
+      <span>Images fetched</span>
+      <strong>{{ fetched().size }}</strong>
+    </article>
+    <article>
+      <span>Estimated payload</span>
+      <strong>{{ payloadKb() }} KB</strong>
+    </article>
+    <article>
+      <span>First paint</span>
+      <strong>{{ firstPaintMs() }}ms</strong>
+    </article>
+  </section>
+
+  <section class="strategy-picker" aria-label="Loading strategy">
+    @for (item of strategies; track item.id) {
+      <button
+        type="button"
+        class="strategy-btn"
+        [class.active]="strategy() === item.id"
+        (click)="setStrategy(item.id)"
+      >
+        <span>{{ item.label }}</span>
+        <small>{{ item.note }}</small>
+      </button>
+    }
+  </section>
+
+  <section class="controls-row">
+    <label>
+      <input type="checkbox" [checked]="autoplay()" (change)="autoplay.set(!autoplay())" />
+      Autoplay (pauses on hover, focus, hidden tab)
+    </label>
+  </section>
+
+  <section
+    class="carousel-wrap"
+    role="region"
+    aria-roledescription="carousel"
+    aria-label="Image strategy carousel"
+    tabindex="0"
+    (keydown.arrowleft)="prev()"
+    (keydown.arrowright)="next()"
+    (focusin)="onCarouselFocusIn()"
+    (focusout)="onCarouselFocusOut()"
+    (mouseenter)="onMouseEnter()"
+    (mouseleave)="onMouseLeave()"
+  >
+    <button class="nav prev" type="button" (click)="prev()" aria-label="Previous slide">&#8592;</button>
+
+    <div class="viewport">
+      <div class="track" [style.transform]="'translateX(-' + currentIndex() * 100 + '%)'">
+        @for (slide of slides; track trackSlide($index, slide)) {
+          <figure class="slide" [attr.aria-hidden]="isSlideVisible($index) ? 'false' : 'true'">
+            @if (strategy() !== 'windowed' || isSlideVisible($index)) {
+              <picture>
+                <source [attr.srcset]="slide.avif" type="image/avif" />
+                <source [attr.srcset]="slide.webp" type="image/webp" />
+                <img
+                  [src]="slide.jpg"
+                  [attr.srcset]="slide.srcset"
+                  sizes="(max-width: 640px) 100vw, 70vw"
+                  [alt]="slide.alt"
+                  [attr.loading]="loadingFor($index)"
+                  [attr.fetchpriority]="fetchPriorityFor($index)"
+                  decoding="async"
+                  (load)="onImageLoad(slide.id)"
+                />
+              </picture>
+            } @else {
+              <div class="placeholder" aria-hidden="true">Deferred</div>
+            }
+            <figcaption>{{ slide.title }}</figcaption>
+          </figure>
+        }
+      </div>
+    </div>
+
+    <button class="nav next" type="button" (click)="next()" aria-label="Next slide">&#8594;</button>
+  </section>
+
+  <nav class="dots" aria-label="Pagination dots">
+    @for (slide of slides; track slide.id) {
+      <button
+        type="button"
+        class="dot"
+        [class.active]="currentIndex() === $index"
+        [attr.aria-label]="'Go to slide ' + slide.id"
+        [attr.aria-current]="currentIndex() === $index ? 'true' : null"
+        (click)="goTo($index)"
+      ></button>
+    }
+  </nav>
+
+  <p class="hint">
+    Each slide simulates ~350 KB with 400ms load behavior. Click the carousel and use keyboard arrows.
+  </p>
+</main>
